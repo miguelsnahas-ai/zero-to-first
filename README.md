@@ -1,8 +1,8 @@
 # Zero to First · Mesa de Trabalho
 
-Metodologia Zero to First e Mesa de Trabalho, publicadas no GitHub Pages em `miguelsnahas-ai.github.io/zero-to-first/` a partir da branch `main`.
+Metodologia Zero to First e Mesa de Trabalho, publicadas em `miguelnahas.vercel.app/zero-to-first/` (Vercel, projeto `mesa-de-trabalho`, servido pelo site principal) a partir da branch `main`.
 
-O site pessoal de Miguel Nahas fica no repositório `miguelsnahas-ai.github.io` (https://miguelsnahas-ai.github.io/).
+O site pessoal de Miguel Nahas fica no repositório `miguelsnahas-ai.github.io` (https://miguelnahas.vercel.app/).
 
 | Página | Arquivo | O que é |
 | --- | --- | --- |
