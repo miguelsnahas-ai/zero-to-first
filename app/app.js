@@ -110,7 +110,7 @@
   function topbar(crumb) {
     return '<header class="topbar"><a class="brand" href="#/">Mesa de Trabalho' + ast() + '</a>' +
       '<nav class="crumb" aria-label="Você está em">' + (crumb || "") + "</nav><span class=\"spacer\"></span>" +
-      '<a class="btn btn-ghost btn-sm" href="https://miguelsnahas-ai.github.io/" title="Site do Miguel">Site</a>' +
+      '<a class="btn btn-ghost btn-sm" href="https://miguelnahas.vercel.app/" title="Site do Miguel">Site</a>' +
       '<button class="btn btn-ghost btn-sm" data-act="logout">Sair</button></header>';
   }
 
@@ -344,7 +344,7 @@
         '<a role="menuitem" href="' + base + 'artefatos">Artefatos</a>' +
         '<a role="menuitem" href="' + base + 'radar">Radar de sinais</a>' +
         '<a role="menuitem" href="' + base + 'mentoria">Falar com o Miguel</a>' +
-        '<hr><a role="menuitem" href="#/">Trocar de projeto</a><a role="menuitem" href="https://miguelsnahas-ai.github.io/">Site do Miguel</a><button role="menuitem" data-act="logout">Sair</button></div></div>';
+        '<hr><a role="menuitem" href="#/">Trocar de projeto</a><a role="menuitem" href="https://miguelnahas.vercel.app/">Site do Miguel</a><button role="menuitem" data-act="logout">Sair</button></div></div>';
       $app.innerHTML = '<header class="topbar proj-top"><a class="brand" href="#/" title="Seus projetos">Mesa de Trabalho' + ast() + '</a><a class="pname" href="' + base + 'mesa" title="' + esc(p.name) + '">' + esc(p.name) + '</a><span class="spacer"></span>' + menu + "</header>" +
         '<main class="main solo" id="main"></main>' +
         '<div class="sheet" id="sheet" hidden><div class="sheet-backdrop" data-sheet-close></div><section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><header class="sheet-head"><p id="sheet-title"></p><button class="sheet-x" data-sheet-close aria-label="Fechar">×</button></header><div class="sheet-body" id="sheet-body"></div></section></div>';
