@@ -45,12 +45,13 @@
   });
 
   /* ---------- gráficos ---------- */
-  function columns(weekly, key, label) {
+  function columns(weekly, key, label, prefix) {
+    prefix = prefix == null ? "Semana de " : prefix;
     var max = Math.max.apply(null, weekly.map(function (w) { return w[key]; }).concat([1]));
     var bars = weekly.map(function (w) {
       var v = w[key], h = (v / max) * 100;
       var wk = new Date(w.week + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-      return '<div class="col" data-tip="Semana de ' + wk + ": " + v + " " + esc(label) + '" tabindex="0" aria-label="Semana de ' + wk + ": " + v + '">' +
+      return '<div class="col" data-tip="' + prefix + wk + ": " + v + " " + esc(label) + '" tabindex="0" aria-label="Semana de ' + wk + ": " + v + '">' +
         (v ? '<span class="n" style="bottom:calc(' + h + '% + 4px)">' + v + "</span>" : "") +
         '<div class="bar' + (v ? "" : " zero") + '" style="height:' + h + '%"></div></div>';
     }).join("");
@@ -72,7 +73,7 @@
   }
 
   /* ---------- estrutura ---------- */
-  var TABS = [["visao", "Visão geral"], ["mentorias", "Mentorias"], ["usuarios", "Usuários"], ["cadastros", "Cadastros"], ["uso", "Uso da Mesa"]];
+  var TABS = [["visao", "Visão geral"], ["site", "Site e funil"], ["mentorias", "Mentorias"], ["usuarios", "Usuários"], ["cadastros", "Cadastros"], ["uso", "Uso da Mesa"]];
   function shell(tab) {
     var novos = data.overview ? data.overview.mentoria_novo : 0;
     return '<header class="topbar"><a class="brand" href="#/">Mesa · Admin' + ast() + '</a><span class="spacer"></span>' +
@@ -88,7 +89,7 @@
     if (!TABS.some(function (t) { return t[0] === tab; })) tab = "visao";
     $app.innerHTML = shell(tab);
     var main = document.getElementById("main");
-    ({ visao: viewVisao, mentorias: viewMentorias, usuarios: viewUsuarios, cadastros: viewCadastros, uso: viewUso })[tab](main);
+    ({ visao: viewVisao, site: viewSite, mentorias: viewMentorias, usuarios: viewUsuarios, cadastros: viewCadastros, uso: viewUso })[tab](main);
   }
   window.addEventListener("hashchange", route);
 
@@ -233,11 +234,42 @@
         '<section class="panel"><h2>Mentorias por status</h2><p class="small muted" style="margin-bottom:14px">' + o.mentoria_total + " pedidos</p>" + hbars(fromObj(o.mentoria_by_status, MSTATUS, Object.keys(MSTATUS))) + "</section></div>";
   }
 
+  /* ---------- site e funil ---------- */
+  var CTA = { hero_schedule: "Agendar (topo)", nav_schedule: "Agendar (menu)", schedule_google_calendar: "Agendar (Google Agenda)", schedule_open_tab: "Agendar (nova aba)",
+    hero_offers: "Ver formas de trabalhar", offer_mesa: "Card da Mesa", offer_mapa: "Card Mapa", offer_sprint: "Card Sprint", offer_programas: "Card Programas", method_ztf: "Conhecer o Zero to First",
+    contact_email: "E-mail", contact_linkedin: "LinkedIn", contact_whatsapp: "WhatsApp", nav_como: "Menu: Como trabalho", nav_formas: "Menu: Formas", nav_sobre: "Menu: Sobre",
+    hero_primary: "Mesa: Quero a Mesa (topo)", hero_secondary: "Mesa: Ver como funciona", nav_offer: "Mesa: Começar (menu)", nav_login: "Mesa: Entrar (menu)", hero_login: "Mesa: Entrar (topo)",
+    offer_signup: "Mesa: enviar cadastro", offer_checkout: "Mesa: comprar", faq_offer: "Mesa: FAQ", feat_offer: "Mesa: recursos", form_login: "Mesa: Entrar (form)", lead_to_app: "Mesa: Criar conta após cadastro" };
+  function viewSite(main) {
+    var dias = viewSite.dias || 30;
+    main.innerHTML = '<div class="loading">Carregando o funil…</div>';
+    rpc("admin_site", { dias: dias }).then(function (d) {
+      var f = d.funil || {}, top = f.visitou || 0;
+      var step = function (l, v) { return { l: l, v: v || 0, p: pct(v || 0, top) }; };
+      var daily = (d.diario || []).map(function (x) { return { week: x.dia, views: x.views, sessoes: x.sessoes }; });
+      main.innerHTML = '<div class="page-head"><div><p class="label">Painel</p><h1>Site e funil</h1><p class="muted" style="margin-top:6px">Visitas anônimas, sem dados pessoais. Uma sessão é um navegador.</p></div>' +
+          '<div class="row">' + [7, 30, 90].map(function (n) { return '<button class="btn btn-sm ' + (n === dias ? "btn-primary" : "btn-line") + '" data-act="sdias" data-n="' + n + '">' + n + " dias</button>"; }).join("") + "</div></div>" +
+        '<div class="tiles">' + [["Sessões", d.sessoes, "navegadores diferentes"], ["Páginas vistas", d.pageviews, "no período"], ["Cadastros concluídos", f.cadastro_ok, pct(f.cadastro_ok || 0, f.viu_mesa || 0) + " de quem viu a Mesa"], ["Contas criadas", f.criou_conta, "no app"]].map(function (k) { return '<div class="tile"><span class="k">' + k[0] + '</span><span class="v">' + (k[1] || 0) + '</span><span class="d">' + k[2] + "</span></div>"; }).join("") + "</div>" +
+        '<section class="panel"><h2>Funil da Mesa de Trabalho</h2><p class="small muted" style="margin-bottom:14px">Sessões que chegaram a cada passo</p>' + hbars([
+          step("Visitou o site", f.visitou), step("Viu a página da Mesa", f.viu_mesa), step("Clicou em um botão da Mesa", f.clicou_oferta), step("Enviou o cadastro", f.enviou_cadastro),
+          step("Cadastro concluído", f.cadastro_ok), step("Criou conta", f.criou_conta), step("Criou projeto", f.criou_projeto), step("Copiou um prompt", f.copiou_prompt), step("Salvou um artefato", f.salvou_artefato)], { funnel: true, max: top || 1 }) +
+          (f.erro_cadastro ? '<p class="small" style="margin-top:10px;color:var(--bad)">' + f.erro_cadastro + " sessão(ões) tiveram erro ao enviar o cadastro.</p>" : "") + "</section>" +
+        '<div class="cols-2"><section class="panel"><h2>Consultoria</h2><p class="small muted" style="margin-bottom:14px">Sessões com intenção de conversa</p>' + hbars([step("Clicou em Agendar", f.agendou), step("Pediu mentoria na Mesa", f.pediu_mentoria)], { max: top || 1 }) + "</section>" +
+          '<section class="panel"><h2>De onde vêm as visitas</h2><p class="small muted" style="margin-bottom:14px">Sessões por origem (UTM ou site de origem)</p>' + hbars((d.origens || []).map(function (o) { return { l: o.origem, v: o.sessoes }; })) + "</section></div>" +
+        '<section class="panel"><h2>Visitas por dia</h2><p class="small muted" style="margin-bottom:8px">Páginas vistas</p>' + (daily.length ? columns(daily, "views", "páginas vistas", "Dia ") : '<p class="muted small">Ainda sem dados.</p>') + "</section>" +
+        '<div class="cols-2"><section class="panel"><h2>Botões mais clicados</h2><p class="small muted" style="margin-bottom:14px">Cliques no período</p>' + hbars((d.ctas || []).map(function (c) { return { l: CTA[c.cta] || c.cta, v: c.n }; })) + "</section>" +
+          '<section class="panel"><h2>Páginas mais vistas</h2><p class="small muted" style="margin-bottom:14px">Páginas vistas no período</p>' + hbars((d.paginas || []).map(function (x) { return { l: x.path, v: x.n }; })) + "</section></div>";
+    }).catch(function (e) {
+      main.innerHTML = '<div class="empty"><h2>Medição ainda não disponível</h2><p class="muted">' + esc(e && e.message || "") + "</p></div>";
+    });
+  }
+
   /* ---------- ações ---------- */
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]"); if (!el) return;
     var a = el.dataset.act;
     if (a === "logout") sb.auth.signOut().then(function () { session = null; route(); });
+    else if (a === "sdias") { viewSite.dias = +el.dataset.n; route(); }
     else if (a === "reload") load().then(function () { toast("Dados atualizados."); });
     else if (a === "mfilter") { viewMentorias.f = el.dataset.f; route(); }
     else if (a === "open-req") openReq(el.dataset.id);
